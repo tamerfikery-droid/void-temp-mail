@@ -1,0 +1,32 @@
+name: Android test build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.9'
+          channel: stable
+      - run: flutter doctor -v
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: python3 tool/bootstrap.py
+      - run: flutter pub get
+      - run: dart format lib test
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: void-temp-mail-test-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
