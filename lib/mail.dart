@@ -44,9 +44,9 @@ class MailTm implements MailRepository {
     final req=await _client.openUrl(method,uri(path)).timeout(const Duration(seconds:15));
     req.followRedirects=false; req.headers.set('Accept','application/ld+json, application/json, */*');
     if(token!=null) req.headers.set('Authorization','Bearer $token');
-    if(body!=null){req.headers.contentType=ContentType.json; req.write(jsonEncode(body));}
+    if(body!=null){req.headers.contentType=ContentType.json; final bytes=utf8.encode(jsonEncode(body)); req.contentLength=bytes.length; req.add(bytes);}
     final res=await req.close().timeout(const Duration(seconds:20));
-    if(res.statusCode<200||res.statusCode>=300){await res.drain<void>().timeout(const Duration(seconds:15)); throw MailError(res.statusCode,'HTTP ${res.statusCode}');}
+    if(res.statusCode<200||res.statusCode>=300){await res.drain<void>().timeout(const Duration(seconds:15)); throw MailError(res.statusCode,'HTTP ${res.statusCode} - $method $path');}
     final data=BytesBuilder(copy:false);
     await for(final part in res.timeout(const Duration(seconds:20))){if(data.length+part.length>limit)throw MailError(0,'Response exceeds size limit');data.add(part);}
     return data.takeBytes();
