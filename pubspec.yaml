@@ -1,7 +1,7 @@
 name: void_temp_mail
 description: Privacy-focused temporary inbox by VOID STUDIO.
 publish_to: none
-version: 1.0.0+1
+version: 1.1.0+2
 environment:
   sdk: '>=3.9.0 <4.0.0'
 dependencies:
@@ -14,6 +14,7 @@ dependencies:
   html: 0.15.6
   url_launcher: 6.3.2
   share_plus: 10.1.4
+  qr_flutter: 4.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

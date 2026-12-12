@@ -30,17 +30,22 @@ class MainActivity : FlutterFragmentActivity() {
                     else if (permissionReply != null) result.success(false)
                     else { permissionReply = result; requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 501) }
                 }
+                "widgetStatus" -> {
+                    MailWidget.updateStatus(this, call.argument<String>("status") ?: "unknown", (call.argument<Number>("checked") ?: 0).toLong())
+                    result.success(true)
+                }
                 "notify" -> {
                     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) { result.success(false); return@setMethodCallHandler }
                     val vibrate = call.argument<Boolean>("vibrate") == true
-                    val id = if (vibrate) "mail_vibrate" else "mail_silent"
+                    val expiry = call.argument<String>("kind") == "expiry"
+                    val id = (if (expiry) "expiry" else "mail") + (if (vibrate) "_vibrate" else "_silent")
                     val manager = getSystemService(NotificationManager::class.java)
-                    if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(id, "New mail", NotificationManager.IMPORTANCE_DEFAULT).apply { enableVibration(vibrate) })
+                    if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(id, if (expiry) "Mailbox expiry" else "New mail", NotificationManager.IMPORTANCE_DEFAULT).apply { enableVibration(vibrate) })
                     val launch = packageManager.getLaunchIntentForPackage(packageName)
-                    val builder = NotificationCompat.Builder(this,id).setSmallIcon(android.R.drawable.ic_dialog_email).setContentTitle("Void Temp Mail").setContentText("New mail received").setVisibility(NotificationCompat.VISIBILITY_SECRET).setAutoCancel(true)
+                    val builder = NotificationCompat.Builder(this,id).setSmallIcon(android.R.drawable.ic_dialog_email).setContentTitle("Void Temp Mail").setContentText(if (expiry) getString(R.string.void_expiry_alert) else "New mail received").setVisibility(NotificationCompat.VISIBILITY_SECRET).setAutoCancel(true)
                     if (launch != null) builder.setContentIntent(android.app.PendingIntent.getActivity(this, 0, launch, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT))
                     if (vibrate) builder.setVibrate(longArrayOf(0, 180))
-                    manager.notify(102, builder.build()); result.success(true)
+                    manager.notify(if (expiry) 103 else 102, builder.build()); result.success(true)
                 }
                 "saveAttachment" -> {
                     val bytes = call.argument<ByteArray>("bytes")

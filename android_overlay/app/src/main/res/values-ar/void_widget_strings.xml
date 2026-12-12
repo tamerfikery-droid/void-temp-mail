@@ -1,0 +1,9 @@
+<resources>
+<string name="void_widget_title">VOID MAIL</string>
+<string name="void_widget_ok">آخر طلب نجح</string>
+<string name="void_widget_limited">تم بلوغ حد الطلبات</string>
+<string name="void_widget_failed">آخر طلب فشل</string>
+<string name="void_widget_unknown">لم يتم فحص الخادم</string>
+<string name="void_widget_open">اضغط لفتح التطبيق</string>
+<string name="void_expiry_alert">ينتهي أحد عناوين البريد خلال 5 دقائق.</string>
+</resources>

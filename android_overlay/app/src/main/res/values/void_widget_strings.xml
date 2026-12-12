@@ -1,0 +1,9 @@
+<resources>
+<string name="void_widget_title">VOID MAIL</string>
+<string name="void_widget_ok">Last request succeeded</string>
+<string name="void_widget_limited">Last request rate limited</string>
+<string name="void_widget_failed">Last request failed</string>
+<string name="void_widget_unknown">Server not checked</string>
+<string name="void_widget_open">Tap to open</string>
+<string name="void_expiry_alert">A mailbox expires within 5 minutes.</string>
+</resources>
