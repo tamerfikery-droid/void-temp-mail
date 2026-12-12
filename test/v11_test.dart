@@ -43,8 +43,8 @@ void main() {
   });
   test('new preferences are saved locally', () async {
     final vault=MemoryVault();final c=MailController(TestRepo(),vault);
-    await c.change((){c.palette='ocean';c.expiryAlerts=false;});
-    expect(vault.saved['palette'],'ocean');expect(vault.saved['expiryAlerts'],isFalse);
+    await c.change((){c.palette='silver';c.expiryAlerts=false;});
+    expect(vault.saved['palette'],'silver');expect(vault.saved['expiryAlerts'],isFalse);
     c.dispose();
   });
 }

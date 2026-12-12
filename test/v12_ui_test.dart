@@ -20,9 +20,19 @@ void main(){
       try {await c.init();expect(c.palette,'amber');expect(c.theme,'dark');expect(vault.saved['designV12'],true);}finally{c.dispose();}
     }
   });
-  test('existing custom theme is retained',()async{
-    final vault=DesignVault({'theme':'light','palette':'ocean'});final c=MailController(MailTm(),vault);
-    try {await c.init();expect(c.palette,'ocean');expect(c.theme,'light');}finally{c.dispose();}
+  test('only three themes remain; old preferences migrate without losing chosen supported colors',()async{
+    expect(MailController.palettes,['red','amber','silver']);
+    for(final entry in {'red':'red','amber':'amber','silver':'silver','rose':'red','ocean':'amber','violet':'amber','emerald':'amber'}.entries){
+      final vault=DesignVault({'theme':'light','palette':entry.key,'designV12':true});final c=MailController(MailTm(),vault);
+      try {await c.init();expect(c.palette,entry.value);expect(c.theme,'dark');expect(vault.saved['theme'],'dark');expect(vault.saved['palette'],entry.value);}finally{c.dispose();}
+    }
+  });
+  test('three dark color schemes',(){
+    for(final entry in {'red':const Color(0xffff4054),'amber':signatureGold,'silver':const Color(0xffd1d3d7)}.entries){
+      final theme=voidTheme(Brightness.light,entry.key);
+      expect(theme.colorScheme.brightness,Brightness.dark);
+      expect(theme.colorScheme.primary,entry.value);
+    }
   });
   testWidgets('small phone dashboard and generate navigation',(tester)async{
     tester.view.physicalSize=const Size(320,720);tester.view.devicePixelRatio=1;

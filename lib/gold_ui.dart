@@ -4,15 +4,19 @@ const signatureGold = Color(0xffe1be61);
 const signatureBlack = Color(0xff101010);
 
 ThemeData voidTheme(Brightness brightness, String palette) {
-  final dark = brightness == Brightness.dark;
-  final seed = const {'violet': Color(0xff8b5cf6), 'ocean': Color(0xff0284c7), 'emerald': Color(0xff059669), 'amber': signatureGold, 'rose': Color(0xffe11d48)}[palette] ?? signatureGold;
-  final gold = palette == 'amber';
-  final surface = dark ? (gold ? const Color(0xff1b1a17) : Color.alphaBlend(seed.withValues(alpha:.08),const Color(0xff191a20))) : Colors.white;
-  final background = dark ? signatureBlack : const Color(0xfff8f6f0);
-  var colors = ColorScheme.fromSeed(seedColor:seed, brightness:brightness).copyWith(surface:surface);
-  if (gold) {
-    colors = colors.copyWith(primary:dark?signatureGold:const Color(0xff78540a),onPrimary:dark?const Color(0xff171308):Colors.white,secondary:dark?const Color(0xffd7bd81):const Color(0xff705b2a),onSurface:dark?const Color(0xfff4f1e8):const Color(0xff201b11),onSurfaceVariant:dark?const Color(0xffbfb9ab):const Color(0xff655e50));
-  }
+  // The three signature designs are intentionally dark-only.
+  const mode = Brightness.dark;
+  final seed = const {'red': Color(0xffff4054), 'amber': signatureGold, 'silver': Color(0xffd1d3d7)}[palette] ?? signatureGold;
+  final surface = const {'red': Color(0xff21191b), 'amber': Color(0xff1b1a17), 'silver': Color(0xff202124)}[palette] ?? const Color(0xff1b1a17);
+  const background = signatureBlack;
+  final colors = ColorScheme.fromSeed(seedColor:seed, brightness:mode).copyWith(
+    primary:seed,
+    onPrimary:palette=='red'?const Color(0xff180004):const Color(0xff171717),
+    secondary:palette=='amber'?const Color(0xffd7bd81):seed,
+    surface:surface,
+    onSurface:const Color(0xfff4f4f5),
+    onSurfaceVariant:const Color(0xffb8b7b7),
+  );
   return ThemeData(useMaterial3:true,colorScheme:colors,scaffoldBackgroundColor:background,cardTheme:CardThemeData(color:surface,elevation:0,margin:const EdgeInsets.symmetric(vertical:6),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:BorderSide(color:colors.primary.withValues(alpha:.22)))),inputDecorationTheme:InputDecorationTheme(border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))),filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(minimumSize:const Size(48,46),padding:const EdgeInsets.symmetric(horizontal:12,vertical:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)))),outlinedButtonTheme:OutlinedButtonThemeData(style:OutlinedButton.styleFrom(minimumSize:const Size(48,46),padding:const EdgeInsets.symmetric(horizontal:12,vertical:10),side:BorderSide(color:colors.primary.withValues(alpha:.43)),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)))));
 }
 
