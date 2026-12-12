@@ -1,3 +1,4 @@
+import 'package:html/dom.dart' as dom;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -15,7 +16,7 @@ String cut(String s,int n)=>s.length>n?s.substring(0,n):s;
 String safeText(String source) {
   final d=html.parse(cut(source,500000));
   for(final e in d.querySelectorAll('script,style,iframe,object,embed,svg,form,head,template,noscript,img,video,audio')) { e.remove(); }
-  for(final e in d.querySelectorAll('br,p,div,li,tr,h1,h2,h3,blockquote')) { e.appendText('\n'); }
+  for(final e in d.querySelectorAll('br,p,div,li,tr,h1,h2,h3,blockquote')) { e.append(dom.Text('\n')); }
   return (d.body?.text??'').trim();
 }
 List<String> safeLinks(String source) {
