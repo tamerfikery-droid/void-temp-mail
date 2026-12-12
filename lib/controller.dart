@@ -40,7 +40,24 @@ class MailController extends ChangeNotifier {
  List<Mailbox> get active=>boxes.where((b)=>!b.pending&&!b.expiredAt(DateTime.now().toUtc())).toList();
  Mailbox? get current {final a=active;return a.isEmpty?null:a.firstWhere((b)=>b.id==selected,orElse:()=>a.first);}
  Future<void> init()async {try{final j=await vault.read();boxes.addAll(objects(j['boxes']).map(Mailbox.fromJson));selected=j['selected'] as String?;auto=j['auto']!=false;notifications=j['notifications']==true;vibrate=j['vibrate']==true;lock=j['lock']==true;interval=[15,30,60].contains(j['interval'])?j['interval'] as int:15;theme='dark';language=str(j['language']).isEmpty?'system':str(j['language']);profile=str(j['profile']);palette=normalizePalette(j['palette']);expiryAlerts=j['expiryAlerts']!=false;if(j['designV121']!=true||j['palette']!=palette||j['theme']!='dark')await save();ready=true;}catch(_){error='Local storage unavailable';loadFailed=true;ready=true;}notifyListeners();if(loadFailed)return; timer=Timer.periodic(const Duration(seconds:1),(_){if(!foreground)return;tick++;warnExpiring();notifyListeners();if(!busy&&(boxes.any((b)=>!b.pending&&b.expiredAt(DateTime.now().toUtc()))||tick%interval==0&&(auto||boxes.any((b)=>b.pending)))){unawaited(refresh(fetch:auto));}});}
- Future<void> save()=>vault.write({'boxes':boxes.map((b)=>b.toJson()).toList(),'selected':selected,'auto':auto,'notifications':notifications,'vibrate':vibrate,'lock':lock,'interval':interval,'theme':'dark','language':language,'profile':profile,'palette':normalizePalette(palette),'expiryAlerts':expiryAlerts,'designV12':true,'designV121':true});
+ Future<void> _saveTail=Future<void>.value();
+ bool profileSaving=false;
+ Future<void> save()=>_writeSnapshot();
+ Future<void> _writeSnapshot({String? profileOverride}) {
+   final next=_saveTail.then<void>((_) async {
+     await vault.write({'boxes':boxes.map((b)=>b.toJson()).toList(),'selected':selected,'auto':auto,'notifications':notifications,'vibrate':vibrate,'lock':lock,'interval':interval,'theme':'dark','language':language,'profile':profileOverride??profile,'palette':normalizePalette(palette),'expiryAlerts':expiryAlerts,'designV12':true,'designV121':true});
+     if(profileOverride!=null)profile=profileOverride;
+   });
+   _saveTail=next.then<void>((_) {},onError:(Object error,StackTrace stack) {});
+   return next;
+ }
+ Future<void> updateProfile(String value)async{
+   final name=value.trim();
+   if(name.length>40)throw ArgumentError('Name too long');
+   if(loadFailed||profileSaving)throw StateError('Local storage unavailable or busy');
+   profileSaving=true;notifyListeners();
+   try{await _writeSnapshot(profileOverride:name);}finally{profileSaving=false;notifyListeners();}
+ }
  Future<void> run(Future<void> Function() fn)async {if(busy||loadFailed)return;busy=true;error='';notifyListeners();try{await fn();}on MailError catch(e){if(e.status>=500)markServer('unavailable');else if(e.status==429)markServer('limited');error=e.status==429?'Too many requests. Try later.':e.status==422?'Address unavailable or invalid.':e.message;}on SocketException{markServer('unavailable');error='Connection failed. Please retry.';}on TimeoutException{markServer('unavailable');error='Connection timed out. Please retry.';}catch(_){error='Connection or storage failed. Please retry.';}finally{busy=false;notifyListeners();}}
  Future<void> cleanup()async {final now=DateTime.now().toUtc();bool changed=false;for(final b in boxes){if(b.expiredAt(now)&&!b.pending){b.pending=true;b.messages.clear();changed=true;}}if(changed)await save();for(final b in boxes.where((b)=>b.pending).toList()){try{await repo.remove(b);boxes.remove(b);await save();}catch(_){error='Remote deletion pending; retry when online.';}}}
  Future<void> refresh({bool fetch=true})=>run(()async{await cleanup();final b=current;if(b==null||!fetch)return;final old={for(final m in b.messages)str(m['id']):m};final fresh=(await repo.inbox(b)).take(30).map(summary).toList();markServer('online');if(b.expiredAt(DateTime.now().toUtc())){await cleanup();return;}final hasNew=b.updated!=null&&fresh.any((m)=>!old.containsKey(str(m['id'])));b.messages=fresh.map((m)=>{...?old[str(m['id'])],...m}).toList();b.updated=DateTime.now().toUtc();await save();if(hasNew&&notifications){try{await platform.invokeMethod('notify',{'vibrate':vibrate});}catch(_){}}});
